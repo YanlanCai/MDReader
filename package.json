@@ -1,0 +1,23 @@
+{
+  "name": "mdreader",
+  "version": "1.0.0",
+  "private": true,
+  "description": "離線單檔 Markdown、PDF、Office 閱讀器",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "@aiden0z/pptx-renderer": "^1.4.0",
+    "@file-viewer/doc": "3.4.2",
+    "@file-viewer/ppt": "1.0.2",
+    "@highlightjs/cdn-assets": "^11.13.0",
+    "docx-preview": "^0.4.1",
+    "dompurify": "^3.5.2",
+    "esbuild": "^0.28.2",
+    "jszip": "3.10.2",
+    "marked": "^18.4.4",
+    "mermaid": "^13.0.0",
+    "numfmt": "4.1.5",
+    "pdfjs-dist": "^6.5.438"
+  }
+}

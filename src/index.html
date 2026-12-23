@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; font-src blob: data:; style-src 'unsafe-inline'; img-src blob: data: https: http:; base-uri 'none'; form-action 'none'">
+<title>MD 閱讀器</title>
+<!-- STYLE -->
+</head>
+<body>
+<header id="bar">
+  <button id="btn-side" title="顯示／隱藏側欄" aria-label="顯示或隱藏側欄">☰</button>
+  <button id="btn-file" title="開啟檔案 (Ctrl+O)">開啟檔案</button>
+  <button id="btn-folder" title="可重複加入多個資料夾">開啟資料夾</button>
+  <button id="btn-recent" popovertarget="recent">最近開啟</button>
+  <span id="doc-name"></span>
+  <span id="page-box" hidden><input id="page-no" inputmode="numeric" autocomplete="off" aria-label="頁碼" title="輸入頁碼後按 Enter"> <span id="page-total"></span></span>
+  <button id="btn-find" title="在文件中搜尋 (Ctrl+F)">搜尋</button>
+  <button id="btn-split" aria-pressed="false">分欄</button>
+  <button id="btn-draw" title="在文件上圈畫" aria-pressed="false">畫筆</button>
+  <button id="btn-review" title="顯示／隱藏批改面板">批改</button>
+  <button id="btn-notebook" title="顯示／隱藏筆記本" aria-pressed="false">筆記本</button>
+  <button id="btn-smaller" title="縮小文字或頁面" aria-label="縮小">A−</button>
+  <button id="btn-larger" title="放大文字或頁面" aria-label="放大">A+</button>
+  <button id="btn-theme" title="切換深淺色">深色</button>
+  <button id="btn-print" title="列印或另存 PDF">列印</button>
+</header>
+<div id="find-bar" role="search" hidden>
+  <input id="find-input" type="text" placeholder="在文件中搜尋" aria-label="在文件中搜尋" autocomplete="off">
+  <span id="find-count" role="status"></span>
+  <button id="find-prev" title="上一筆 (Shift+Enter)" aria-label="上一筆">↑</button>
+  <button id="find-next" title="下一筆 (Enter)" aria-label="下一筆">↓</button>
+  <button id="find-case" title="區分大小寫" aria-label="區分大小寫" aria-pressed="false">Aa</button>
+  <button id="find-close" title="關閉 (Esc)" aria-label="關閉搜尋">×</button>
+</div>
+<div id="draw-bar" role="toolbar" aria-label="畫筆工具" hidden>
+  <button data-tool="pen">畫筆</button>
+  <button data-tool="line">直線</button>
+  <button data-tool="ellipse">圈選</button>
+  <button data-tool="erase">橡皮擦</button>
+  <i></i>
+  <button class="swatch ink-red" data-color="red" title="紅色" aria-label="紅色"></button>
+  <button class="swatch ink-blue" data-color="blue" title="藍色" aria-label="藍色"></button>
+  <button class="swatch ink-green" data-color="green" title="綠色" aria-label="綠色"></button>
+  <button class="swatch ink-yellow" data-color="yellow" title="黃色" aria-label="黃色"></button>
+  <i></i>
+  <button data-width="3">細</button>
+  <button data-width="6">粗</button>
+  <i></i>
+  <button id="btn-undo" title="復原 (Ctrl+Z)" disabled>復原</button>
+  <button id="btn-draw-done" title="結束畫筆 (Esc)">完成</button>
+</div>
+<div id="layout">
+  <aside id="side">
+    <section id="files-box" hidden>
+      <h2>檔案</h2>
+      <input id="filter" type="search" placeholder="篩選檔名" aria-label="篩選檔名">
+      <nav id="files" aria-label="檔案"></nav>
+    </section>
+    <div id="side-split" role="separator" aria-orientation="horizontal" aria-label="調整檔案與大綱的高度" title="上下拖曳調整高度，按兩下還原" tabindex="0"></div>
+    <section id="toc-box" hidden>
+      <div class="toc-head"><h2>大綱</h2><button id="btn-toc">全部收合</button></div>
+      <nav id="toc" aria-label="大綱"></nav>
+    </section>
+  </aside>
+  <div id="side-resize" class="resize" role="separator" aria-orientation="vertical" aria-label="調整側欄寬度" title="拖曳調整寬度，按兩下還原" tabindex="0"></div>
+  <main id="panes">
+  <section class="pane active" aria-label="文件">
+  <div class="pane-head"><span>（未開啟文件）</span><button data-close title="關閉這一欄" aria-label="關閉這一欄">×</button></div>
+  <div id="main" class="main" tabindex="-1">
+    <div id="empty" class="empty">
+      <h1>把 Markdown、PDF、Word、PowerPoint 或 Excel 檔案拖到這裡</h1>
+      <p>也可以拖入整個資料夾，或使用上方按鈕開啟。</p>
+      <div id="continue" hidden>
+        <button id="btn-continue"></button>
+        <div id="empty-recent"></div>
+      </div>
+    </div>
+    <article id="doc" class="doc" hidden></article>
+    <svg id="ink" class="ink" aria-hidden="true" hidden></svg>
+  </div>
+  </section>
+  <div id="splitter" role="separator" aria-orientation="vertical" aria-label="調整兩欄寬度" tabindex="0" hidden></div>
+  <section class="pane" aria-label="第二份文件" hidden>
+  <div class="pane-head"><span>（未開啟文件）</span><button data-close title="關閉這一欄" aria-label="關閉這一欄">×</button></div>
+  <div class="main" tabindex="-1">
+    <div class="empty">
+      <h1>選擇第二份文件</h1>
+      <p>點左側的檔案、使用上方按鈕，或把檔案拖到這一欄。</p>
+    </div>
+    <article class="doc" hidden></article>
+    <svg class="ink" aria-hidden="true" hidden></svg>
+  </div>
+  </section>
+  </main>
+  <div id="review-resize" class="resize" role="separator" aria-orientation="vertical" aria-label="調整批改面板寬度" title="拖曳調整寬度，按兩下還原" tabindex="0"></div>
+  <aside id="review" aria-label="批改" hidden>
+    <div class="row">
+      <h2>批改</h2>
+      <button id="btn-import" title="匯入先前匯出的批改報告">匯入</button>
+      <button id="btn-export" title="匯出批改報告 (.md)">匯出</button>
+    </div>
+    <div id="cards"></div>
+    <small id="save-state" role="status"></small>
+    <label id="summary-box">總評<textarea id="summary" rows="3" placeholder="對整份文件的意見"></textarea></label>
+  </aside>
+  <div id="notebook-resize" class="resize" role="separator" aria-orientation="vertical" aria-label="調整筆記本寬度" title="拖曳調整寬度，按兩下還原" tabindex="0"></div>
+  <aside id="notebook" aria-label="筆記本" hidden>
+    <div id="notes-home">
+      <div class="row">
+        <h2>筆記本</h2>
+        <button id="btn-note-new">新增</button>
+        <button id="btn-notes-import" title="匯入先前匯出的筆記本">匯入</button>
+        <button id="btn-notes-export" title="匯出全部筆記 (.md)">匯出</button>
+      </div>
+      <input id="note-filter" type="search" placeholder="搜尋筆記" aria-label="搜尋筆記">
+      <div id="note-list"></div>
+    </div>
+    <div id="note-edit" hidden>
+      <div class="row">
+        <button id="btn-note-back" title="回到筆記清單">← 清單</button>
+        <span></span>
+        <button id="btn-note-view" title="切換預覽與編輯" aria-pressed="false">預覽</button>
+        <button id="btn-note-export" title="匯出這則筆記 (.md)">匯出</button>
+        <button id="btn-note-delete">刪除</button>
+      </div>
+      <input id="note-title" type="text" placeholder="標題" aria-label="筆記標題" autocomplete="off">
+      <textarea id="note-text" placeholder="用 Markdown 寫筆記…" aria-label="筆記內容"></textarea>
+      <div id="note-view" class="doc" hidden></div>
+      <small id="note-state" role="status"></small>
+    </div>
+  </aside>
+</div>
+<div id="recent" popover aria-label="最近開啟">
+  <div id="recent-list"></div>
+  <p id="recent-none">還沒有記錄</p>
+  <button id="btn-clear">清除記錄</button>
+</div>
+<div id="sel-bar" role="toolbar" aria-label="批改選取的文字" hidden>
+  <button data-type="mark">標記</button>
+  <button data-type="delete">刪除</button>
+  <button data-type="replace">替換</button>
+  <button data-type="note">註解</button>
+  <button data-type="clip" title="摘錄到筆記本，並記住出處">加入筆記</button>
+</div>
+<dialog id="pdf-password" aria-label="PDF 密碼">
+  <form method="dialog">
+    <p></p>
+    <input type="password" aria-label="密碼" autocomplete="off">
+    <div class="row"><button value="ok">開啟</button><button value="" formnovalidate>取消</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<input id="pick-file" type="file" accept=".md,.markdown,.mdown,.mkd,.txt,.pdf,.doc,.dot,.docx,.docm,.dotx,.dotm,.ppt,.pps,.pot,.pptx,.pptm,.ppsx,.ppsm,.potx,.xls,.xlt,.xlsx,.xlsm,.xltx,.xltm" hidden>
+<input id="pick-folder" type="file" webkitdirectory hidden>
+<input id="pick-review" type="file" accept=".md" hidden>
+<input id="pick-notes" type="file" accept=".md" hidden>
+<!-- SCRIPTS -->
+</body>
+</html>
