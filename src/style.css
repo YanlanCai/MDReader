@@ -60,6 +60,9 @@ button:hover { border-color: var(--accent); }
 #files summary button:hover { color: var(--accent); }
 #files details:not([open]):has(a.on) > summary { background: var(--mark); }
 #recent { inset: 46px auto auto 12px; margin: 0; width: min(380px, calc(100vw - 24px)); max-height: 70vh; overflow: auto; padding: 8px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 3px 12px rgb(0 0 0 / .2); }
+#tree-menu { inset: auto; margin: 0; padding: 4px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 3px 12px rgb(0 0 0 / .2); }
+#tree-menu button { display: block; width: 100%; border: 0; background: none; text-align: left; }
+#tree-menu button:is(:hover, :focus) { background: var(--mark); }
 #recent-none { margin: 8px; color: var(--muted); }
 .recent-item { display: flex; align-items: center; }
 .recent-item button { border: 0; background: none; }
@@ -196,10 +199,12 @@ button:disabled { cursor: default; opacity: .6; }
 #note-view { flex: 1; min-height: 0; width: 100%; margin: 0; padding: 10px 12px; overflow: auto; font-size: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
 #page-box { white-space: nowrap; color: var(--muted); }
 #page-no { font: inherit; width: 3.6em; padding: 3px 6px; text-align: right; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
-#pdf-password { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 16px 20px; }
-#pdf-password::backdrop { background: rgb(0 0 0 / .4); }
-#pdf-password p { margin: 0 0 10px; }
+:is(#pdf-password, #root-location, #helper-ask) { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 16px 20px; }
+:is(#pdf-password, #root-location, #helper-ask)::backdrop { background: rgb(0 0 0 / .4); }
+:is(#pdf-password, #root-location, #helper-ask) p { margin: 0 0 10px; }
 #pdf-password input { font: inherit; width: 260px; margin-bottom: 12px; padding: 4px 8px; }
+#root-location, #helper-ask { max-width: min(480px, calc(100vw - 24px)); }
+#root-location input { font: inherit; width: 100%; margin-bottom: 12px; padding: 4px 8px; }
 
 /* PDF：間距也跟著縮放，捲動位置才能直接換算 */
 .main:has(> .doc.pdf) { background: var(--code); scrollbar-gutter: stable; overflow-anchor: none; }

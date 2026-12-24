@@ -68,6 +68,9 @@ button:hover { border-color: var(--accent); }
 #files summary button:hover { color: var(--accent); }
 #files details:not([open]):has(a.on) > summary { background: var(--mark); }
 #recent { inset: 46px auto auto 12px; margin: 0; width: min(380px, calc(100vw - 24px)); max-height: 70vh; overflow: auto; padding: 8px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 3px 12px rgb(0 0 0 / .2); }
+#tree-menu { inset: auto; margin: 0; padding: 4px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 3px 12px rgb(0 0 0 / .2); }
+#tree-menu button { display: block; width: 100%; border: 0; background: none; text-align: left; }
+#tree-menu button:is(:hover, :focus) { background: var(--mark); }
 #recent-none { margin: 8px; color: var(--muted); }
 .recent-item { display: flex; align-items: center; }
 .recent-item button { border: 0; background: none; }
@@ -204,10 +207,12 @@ button:disabled { cursor: default; opacity: .6; }
 #note-view { flex: 1; min-height: 0; width: 100%; margin: 0; padding: 10px 12px; overflow: auto; font-size: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
 #page-box { white-space: nowrap; color: var(--muted); }
 #page-no { font: inherit; width: 3.6em; padding: 3px 6px; text-align: right; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
-#pdf-password { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 16px 20px; }
-#pdf-password::backdrop { background: rgb(0 0 0 / .4); }
-#pdf-password p { margin: 0 0 10px; }
+:is(#pdf-password, #root-location, #helper-ask) { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 16px 20px; }
+:is(#pdf-password, #root-location, #helper-ask)::backdrop { background: rgb(0 0 0 / .4); }
+:is(#pdf-password, #root-location, #helper-ask) p { margin: 0 0 10px; }
 #pdf-password input { font: inherit; width: 260px; margin-bottom: 12px; padding: 4px 8px; }
+#root-location, #helper-ask { max-width: min(480px, calc(100vw - 24px)); }
+#root-location input { font: inherit; width: 100%; margin-bottom: 12px; padding: 4px 8px; }
 
 /* PDF：間距也跟著縮放，捲動位置才能直接換算 */
 .main:has(> .doc.pdf) { background: var(--code); scrollbar-gutter: stable; overflow-anchor: none; }
@@ -469,6 +474,25 @@ button:disabled { cursor: default; opacity: .6; }
   <button data-type="note">註解</button>
   <button data-type="clip" title="摘錄到筆記本，並記住出處">加入筆記</button>
 </div>
+<div id="tree-menu" popover role="menu" aria-label="檔案操作">
+  <button role="menuitem" data-act="reveal">在檔案總管中顯示</button>
+  <button role="menuitem" data-act="copy">複製路徑</button>
+  <button role="menuitem" data-act="locate">設定資料夾位置…</button>
+</div>
+<dialog id="root-location" aria-label="資料夾位置">
+  <form method="dialog">
+    <p></p>
+    <input type="text" aria-label="資料夾的完整路徑" autocomplete="off" spellcheck="false">
+    <div class="row"><button value="ok"></button><button type="button">取消</button></div>
+  </form>
+</dialog>
+<dialog id="helper-ask" aria-label="安裝小助手">
+  <form method="dialog">
+    <p>瀏覽器不能直接開啟檔案總管，需要先安裝小助手。每台電腦只需一次：</p>
+    <p>在 MDReader 的 <b>helper</b> 資料夾中，按兩下 <b>install.cmd</b>。</p>
+    <div class="row"><button value="ok">已安裝，繼續</button><button value="">取消</button></div>
+  </form>
+</dialog>
 <dialog id="pdf-password" aria-label="PDF 密碼">
   <form method="dialog">
     <p></p>
@@ -5594,7 +5618,7 @@ for (const p of panes) {
 // 資料夾與檔案的存取代碼 (handle) 存在 IndexedDB；瀏覽器重開後需由使用者點一下重新授權
 const MAX_RECENT = 30;
 const roots = [];            // { key, name, handle?, map }；map 為 null 表示尚未授權或載入
-let folderRecords = [];      // { key, name, handle, active, order }，含已移除的資料夾，用來維持 key 不變
+let folderRecords = [];      // { key, name, handle, active, order, location? }，含已移除的資料夾，用來維持 key 不變
 let recents = [];            // { id, key, path, handle, time, scroll }，新的在前
 let currentRecent = null;
 let noteRecords = [];        // { key, handle }：哪個檔案的批改存在哪個 key
@@ -5922,6 +5946,136 @@ $('files').onclick = async e => {
   }
 };
 $('filter').oninput = e => filterFiles(e.target.value);
+
+/* ---------- 右鍵選單：複製路徑 ---------- */
+// 瀏覽器只提供資料夾名稱，完整位置由使用者填一次後記住；沒填時複製從資料夾名稱起算的路徑
+const recordOf = root => folderRecords.find(r => r.key === root.key);
+const locationOf = root => recordOf(root)?.location ?? root.location ?? '';
+function setLocation(root, location) {
+  root.location = location;
+  const rec = recordOf(root);
+  if (!rec) return;
+  rec.location = location;
+  return dbWrite('folders', s => s.put(rec));
+}
+function fullPath(root, path) {
+  const base = locationOf(root) || root.name;
+  const sep = /^([a-z]:|\\\\)/i.test(base) ? '\\' : '/';
+  return [base, ...path.split('/').filter(Boolean)].join(sep) + (/^[a-z]:$/i.test(base) && !path ? sep : '');
+}
+async function copyPath(root, path) {
+  const text = fullPath(root, path);
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(`已複製：${text}`);
+  } catch (e) { console.warn(e); toast('無法複製，請確認瀏覽器允許使用剪貼簿'); }
+}
+
+// 接受檔案總管「複製路徑」帶引號的格式，並去掉結尾的斜線
+const cleanLocation = s => s.trim().replace(/^"(.*)"$/, '$1').trim().replace(/[\\/]+$/, '');
+function locationError(root, location) {
+  if (!location) return '';
+  if (!/^([a-z]:|\\\\|\/)/i.test(location)) return '請填完整路徑，例如 C:\\文件\\專案';
+  if (/^[a-z]:$/i.test(location)) return '';
+  return location.split(/[\\/]/).pop().toLowerCase() === root.name.toLowerCase() ? '' : `路徑的最後一層應該是「${root.name}」`;
+}
+// copy：儲存後要接著複製的項目路徑；只設定位置時不傳
+function askLocation(root, copy) {
+  const box = $('root-location'), input = box.querySelector('input'), [ok, cancel] = box.querySelectorAll('button');
+  box.querySelector('p').textContent = `瀏覽器無法得知「${root.key}」在電腦上的位置。請貼上這個資料夾的完整路徑，只需填一次`
+    + (copy === undefined ? '。' : '；留空則只複製資料夾內的路徑。');
+  ok.textContent = copy === undefined ? '儲存' : '複製';
+  input.value = locationOf(root);
+  input.placeholder = `例如 C:\\文件\\${root.name}`;
+  input.setCustomValidity('');
+  input.oninput = () => input.setCustomValidity('');
+  cancel.onclick = () => box.close();
+  box.querySelector('form').onsubmit = e => {
+    const location = cleanLocation(input.value), error = locationError(root, location);
+    if (error) {
+      e.preventDefault();
+      input.setCustomValidity(error);
+      return input.reportValidity();
+    }
+    setLocation(root, location);
+    if (copy !== undefined) copyPath(root, copy);
+    else toast(location ? `已記住位置：${location}` : `已清除「${root.key}」的位置`);
+  };
+  box.showModal();
+}
+
+/* ---------- 小助手：在檔案總管中顯示 ---------- */
+// 網頁交出資料夾名稱與幾個檔案的大小、修改時間，由小助手（helper/）在電腦上找出相同的資料夾
+const MAX_HELPER_URL = 1900;  // Windows 上過長的網址無法交給外部程式
+const onWindows = /Windows/.test(navigator.userAgent);
+const helperReady = () => onWindows && prefs.get('helper') === '1';
+async function callHelper(action, root, path) {
+  if (!root.map && !await unlock(root)) return;
+  const docs = docsOf(root), target = root.map.get(path);
+  const picks = new Set(target ? [path] : docs.filter(p => p.startsWith(path + '/')).slice(0, 2));
+  for (const i of [0, .5, 1]) if (docs.length) picks.add(docs[Math.round(i * (docs.length - 1))]);
+  const samples = [];
+  for (const p of picks) {
+    try {
+      const f = await getFile(root.map.get(p));
+      samples.push(`${f.size}|${f.lastModified}|${p}`);
+    } catch (e) {
+      console.warn(e);
+      if (p === path) return toast(`找不到檔案，可能已移動或刪除：${path}`);
+    }
+  }
+  if (!samples.length) return toast(`無法讀取「${root.key}」，請重新整理後再試`);
+  let url;
+  do {
+    const bytes = new TextEncoder().encode(['1', action, root.key, root.name, locationOf(root), path, ...samples].join('\n'));
+    url = 'mdreader:' + btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  } while (url.length > MAX_HELPER_URL && samples.length > 1 && samples.pop());
+  if (url.length > MAX_HELPER_URL) return toast('路徑太長，無法交給小助手');
+  openHelper(url);
+  toast(`${action === 'copy' ? '小助手會把路徑放到剪貼簿' : '已交給小助手'}；沒有反應時，請確認已執行 helper\\install.cmd`);
+}
+function openHelper(url) { location.href = url; }
+function reveal(root, path) {
+  if (helperReady()) return callHelper('reveal', root, path);
+  const box = $('helper-ask');
+  box.querySelector('form').onsubmit = e => {
+    if (e.submitter?.value !== 'ok') return;
+    prefs.set('helper', '1');
+    callHelper('reveal', root, path);
+  };
+  box.showModal();
+}
+$('tree-menu').querySelector('[data-act=reveal]').hidden = !onWindows;
+
+let menuTarget = null;       // { root, path }；path 為空字串表示資料夾本身
+$('files').oncontextmenu = e => {
+  const item = e.target.closest('a, summary');
+  const root = item && roots.find(r => r.key === item.closest('.root').dataset.key);
+  if (!root) return;
+  e.preventDefault();
+  menuTarget = { root, path: item.dataset.path ?? item.parentElement.dataset.dir ?? '' };
+  const menu = $('tree-menu');
+  menu.showPopover();
+  menu.style.left = Math.max(0, Math.min(e.clientX, innerWidth - menu.offsetWidth - 4)) + 'px';
+  menu.style.top = Math.max(0, Math.min(e.clientY, innerHeight - menu.offsetHeight - 4)) + 'px';
+  menu.querySelector('button:not([hidden])').focus({ focusVisible: false });
+};
+$('tree-menu').onclick = e => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (!act) return;
+  $('tree-menu').hidePopover();
+  const { root, path } = menuTarget;
+  if (act === 'reveal') return reveal(root, path);
+  if (act === 'locate') return askLocation(root);
+  if (locationOf(root)) return copyPath(root, path);
+  return helperReady() ? callHelper('copy', root, path) : askLocation(root, path);
+};
+$('tree-menu').onkeydown = e => {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  e.preventDefault();
+  const items = [...$('tree-menu').querySelectorAll('button:not([hidden])')], step = e.key === 'ArrowDown' ? 1 : -1;
+  items[(items.indexOf(document.activeElement) + step + items.length) % items.length].focus();
+};
 
 /* ---------- 最近開啟 ---------- */
 async function remember(entry, scroll) {

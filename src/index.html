@@ -143,6 +143,25 @@
   <button data-type="note">註解</button>
   <button data-type="clip" title="摘錄到筆記本，並記住出處">加入筆記</button>
 </div>
+<div id="tree-menu" popover role="menu" aria-label="檔案操作">
+  <button role="menuitem" data-act="reveal">在檔案總管中顯示</button>
+  <button role="menuitem" data-act="copy">複製路徑</button>
+  <button role="menuitem" data-act="locate">設定資料夾位置…</button>
+</div>
+<dialog id="root-location" aria-label="資料夾位置">
+  <form method="dialog">
+    <p></p>
+    <input type="text" aria-label="資料夾的完整路徑" autocomplete="off" spellcheck="false">
+    <div class="row"><button value="ok"></button><button type="button">取消</button></div>
+  </form>
+</dialog>
+<dialog id="helper-ask" aria-label="安裝小助手">
+  <form method="dialog">
+    <p>瀏覽器不能直接開啟檔案總管，需要先安裝小助手。每台電腦只需一次：</p>
+    <p>在 MDReader 的 <b>helper</b> 資料夾中，按兩下 <b>install.cmd</b>。</p>
+    <div class="row"><button value="ok">已安裝，繼續</button><button value="">取消</button></div>
+  </form>
+</dialog>
 <dialog id="pdf-password" aria-label="PDF 密碼">
   <form method="dialog">
     <p></p>
