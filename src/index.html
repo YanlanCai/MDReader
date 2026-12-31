@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; font-src blob: data:; style-src 'unsafe-inline'; img-src blob: data: https: http:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; font-src blob: data:; style-src 'unsafe-inline'; img-src blob: data: https: http:; media-src blob:; base-uri 'none'; form-action 'none'">
 <title>MD 閱讀器</title>
 <!-- STYLE -->
 </head>
@@ -20,8 +20,8 @@
   <button id="btn-draw" title="在文件上圈畫" aria-pressed="false">畫筆</button>
   <button id="btn-review" title="顯示／隱藏批改面板">批改</button>
   <button id="btn-notebook" title="顯示／隱藏筆記本" aria-pressed="false">筆記本</button>
-  <button id="btn-smaller" title="縮小文字或頁面" aria-label="縮小">A−</button>
-  <button id="btn-larger" title="放大文字或頁面" aria-label="放大">A+</button>
+  <button id="btn-smaller" title="縮小文字、頁面或圖片" aria-label="縮小">A−</button>
+  <button id="btn-larger" title="放大文字、頁面或圖片" aria-label="放大">A+</button>
   <button id="btn-theme" title="切換深淺色">深色</button>
   <button id="btn-print" title="列印或另存 PDF">列印</button>
 </header>
@@ -69,7 +69,7 @@
   <div class="pane-head"><span>（未開啟文件）</span><button data-close title="關閉這一欄" aria-label="關閉這一欄">×</button></div>
   <div id="main" class="main" tabindex="-1">
     <div id="empty" class="empty">
-      <h1>把 Markdown、PDF、Word、PowerPoint 或 Excel 檔案拖到這裡</h1>
+      <h1>把 Markdown、PDF、Office、圖片或影片拖到這裡</h1>
       <p>也可以拖入整個資料夾，或使用上方按鈕開啟。</p>
       <div id="continue" hidden>
         <button id="btn-continue"></button>
@@ -143,6 +143,25 @@
   <button data-type="note">註解</button>
   <button data-type="clip" title="摘錄到筆記本，並記住出處">加入筆記</button>
 </div>
+<div id="tree-menu" popover role="menu" aria-label="檔案操作">
+  <button role="menuitem" data-act="reveal">在檔案總管中顯示</button>
+  <button role="menuitem" data-act="copy">複製路徑</button>
+  <button role="menuitem" data-act="locate">設定資料夾位置…</button>
+</div>
+<dialog id="root-location" aria-label="資料夾位置">
+  <form method="dialog">
+    <p></p>
+    <input type="text" aria-label="資料夾的完整路徑" autocomplete="off" spellcheck="false">
+    <div class="row"><button value="ok"></button><button type="button">取消</button></div>
+  </form>
+</dialog>
+<dialog id="helper-ask" aria-label="安裝小助手">
+  <form method="dialog">
+    <p>瀏覽器不能直接開啟檔案總管，需要先安裝小助手。每台電腦只需一次：</p>
+    <p>在 MDReader 的 <b>helper</b> 資料夾中，按兩下 <b>install.cmd</b>。</p>
+    <div class="row"><button value="ok">已安裝，繼續</button><button value="">取消</button></div>
+  </form>
+</dialog>
 <dialog id="pdf-password" aria-label="PDF 密碼">
   <form method="dialog">
     <p></p>
@@ -151,7 +170,7 @@
   </form>
 </dialog>
 <div id="toast" role="status" hidden></div>
-<input id="pick-file" type="file" accept=".md,.markdown,.mdown,.mkd,.txt,.pdf,.doc,.dot,.docx,.docm,.dotx,.dotm,.ppt,.pps,.pot,.pptx,.pptm,.ppsx,.ppsm,.potx,.xls,.xlt,.xlsx,.xlsm,.xltx,.xltm" hidden>
+<input id="pick-file" type="file" accept=".md,.markdown,.mdown,.mkd,.txt,.pdf,.doc,.dot,.docx,.docm,.dotx,.dotm,.ppt,.pps,.pot,.pptx,.pptm,.ppsx,.ppsm,.potx,.xls,.xlt,.xlsx,.xlsm,.xltx,.xltm,.png,.jpg,.jpeg,.jfif,.gif,.webp,.avif,.bmp,.ico,.svg,.mp4,.m4v,.webm,.ogv,.mov,.mkv" hidden>
 <input id="pick-folder" type="file" webkitdirectory hidden>
 <input id="pick-review" type="file" accept=".md" hidden>
 <input id="pick-notes" type="file" accept=".md" hidden>

@@ -147,7 +147,7 @@ function paintInk() {
   $('ink').toggleAttribute('hidden', !current);
   if (!current) return;
   $('ink').style.height = Math.max($('doc').offsetHeight, $('main').clientHeight) + 'px';
-  $('ink').style.width = current.pdf ? $('doc').offsetWidth + 'px' : '';   // 放大後頁面可能比欄寬
+  $('ink').style.width = current.pdf || current.media ? $('doc').offsetWidth + 'px' : '';   // 放大後頁面可能比欄寬
   lostInk = 0;
   const out = [];
   if (ann.drawings.length) {
@@ -203,6 +203,7 @@ function resetInk() {                      // 匯入後，舊的復原記錄不�
 
 function setDrawing(on) {
   if (on && !current) return toast('請先開啟文件');
+  if (on && current.media?.video) return toast('影片不能圈畫');
   drawing = on;
   $('draw-bar').hidden = !on;
   document.body.classList.toggle('drawing', on);

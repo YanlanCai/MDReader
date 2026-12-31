@@ -60,6 +60,9 @@ button:hover { border-color: var(--accent); }
 #files summary button:hover { color: var(--accent); }
 #files details:not([open]):has(a.on) > summary { background: var(--mark); }
 #recent { inset: 46px auto auto 12px; margin: 0; width: min(380px, calc(100vw - 24px)); max-height: 70vh; overflow: auto; padding: 8px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 3px 12px rgb(0 0 0 / .2); }
+#tree-menu { inset: auto; margin: 0; padding: 4px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 3px 12px rgb(0 0 0 / .2); }
+#tree-menu button { display: block; width: 100%; border: 0; background: none; text-align: left; }
+#tree-menu button:is(:hover, :focus) { background: var(--mark); }
 #recent-none { margin: 8px; color: var(--muted); }
 .recent-item { display: flex; align-items: center; }
 .recent-item button { border: 0; background: none; }
@@ -196,10 +199,12 @@ button:disabled { cursor: default; opacity: .6; }
 #note-view { flex: 1; min-height: 0; width: 100%; margin: 0; padding: 10px 12px; overflow: auto; font-size: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
 #page-box { white-space: nowrap; color: var(--muted); }
 #page-no { font: inherit; width: 3.6em; padding: 3px 6px; text-align: right; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
-#pdf-password { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 16px 20px; }
-#pdf-password::backdrop { background: rgb(0 0 0 / .4); }
-#pdf-password p { margin: 0 0 10px; }
+:is(#pdf-password, #root-location, #helper-ask) { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 16px 20px; }
+:is(#pdf-password, #root-location, #helper-ask)::backdrop { background: rgb(0 0 0 / .4); }
+:is(#pdf-password, #root-location, #helper-ask) p { margin: 0 0 10px; }
 #pdf-password input { font: inherit; width: 260px; margin-bottom: 12px; padding: 4px 8px; }
+#root-location, #helper-ask { max-width: min(480px, calc(100vw - 24px)); }
+#root-location input { font: inherit; width: 100%; margin-bottom: 12px; padding: 4px 8px; }
 
 /* PDF：間距也跟著縮放，捲動位置才能直接換算 */
 .main:has(> .doc.pdf) { background: var(--code); scrollbar-gutter: stable; overflow-anchor: none; }
@@ -232,6 +237,13 @@ button:disabled { cursor: default; opacity: .6; }
 .doc .textLayer mark.an { color: transparent; }
 .doc .textLayer mark[data-new] { position: relative; }
 .doc .textLayer mark[data-new]::after { position: absolute; right: 0; bottom: 95%; margin: 0; padding: 0 .2em; font-size: .8em; white-space: pre; background: #e3f4e7; }
+/* 圖片與影片：大小由 media.js 設定，小於欄位時置中 */
+.doc.media { display: grid; place-content: center; width: max-content; min-width: 100%; min-height: 100%; max-width: none; padding: 16px; line-height: 0; }
+.doc.media :is(img, video) { display: block; max-width: none; }
+/* 棋盤底：透明圖片在深淺色下都看得清楚 */
+.doc.media img { background: repeating-conic-gradient(#fff 0 25%, #e6eaec 0 50%) 0 0 / 20px 20px; }
+.doc.media video { background: #000; }
+.drawing .doc.video ~ .ink { pointer-events: none; }
 /* Word 與 PowerPoint：內容以原尺寸排版，再整頁縮放 */
 @font-face { font-family: "Aptos"; src: local("Aptos"), local("Segoe UI"); }
 @font-face { font-family: "Aptos Display"; src: local("Aptos Display"), local("Segoe UI"); }
@@ -314,6 +326,8 @@ button:disabled { cursor: default; opacity: .6; }
   .doc :is(h1, h2, h3, h4) { break-after: avoid; }
   .doc :is(img, tr, .diagram) { break-inside: avoid; }
   .office-sheet { print-color-adjust: exact; }
+  .doc.media { display: block; width: auto; min-height: 0; padding: 0; }
+  .doc.media :is(img, video) { width: auto !important; height: auto !important; max-width: 100%; max-height: 95vh; background: none; }
   .doc.pdf { --total-scale-factor: 1.33333 !important; width: auto; padding: 0; }
   .main:has(> .doc.pdf) { background: none; }
   .pdf-page { margin: 0; box-shadow: none; break-inside: avoid; }

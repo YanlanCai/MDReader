@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; font-src blob: data:; style-src 'unsafe-inline'; img-src blob: data: https: http:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; font-src blob: data:; style-src 'unsafe-inline'; img-src blob: data: https: http:; media-src blob:; base-uri 'none'; form-action 'none'">
 <title>MD 閱讀器</title>
 <style>
 :root {
@@ -68,6 +68,9 @@ button:hover { border-color: var(--accent); }
 #files summary button:hover { color: var(--accent); }
 #files details:not([open]):has(a.on) > summary { background: var(--mark); }
 #recent { inset: 46px auto auto 12px; margin: 0; width: min(380px, calc(100vw - 24px)); max-height: 70vh; overflow: auto; padding: 8px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 3px 12px rgb(0 0 0 / .2); }
+#tree-menu { inset: auto; margin: 0; padding: 4px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 3px 12px rgb(0 0 0 / .2); }
+#tree-menu button { display: block; width: 100%; border: 0; background: none; text-align: left; }
+#tree-menu button:is(:hover, :focus) { background: var(--mark); }
 #recent-none { margin: 8px; color: var(--muted); }
 .recent-item { display: flex; align-items: center; }
 .recent-item button { border: 0; background: none; }
@@ -204,10 +207,12 @@ button:disabled { cursor: default; opacity: .6; }
 #note-view { flex: 1; min-height: 0; width: 100%; margin: 0; padding: 10px 12px; overflow: auto; font-size: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
 #page-box { white-space: nowrap; color: var(--muted); }
 #page-no { font: inherit; width: 3.6em; padding: 3px 6px; text-align: right; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
-#pdf-password { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 16px 20px; }
-#pdf-password::backdrop { background: rgb(0 0 0 / .4); }
-#pdf-password p { margin: 0 0 10px; }
+:is(#pdf-password, #root-location, #helper-ask) { color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 16px 20px; }
+:is(#pdf-password, #root-location, #helper-ask)::backdrop { background: rgb(0 0 0 / .4); }
+:is(#pdf-password, #root-location, #helper-ask) p { margin: 0 0 10px; }
 #pdf-password input { font: inherit; width: 260px; margin-bottom: 12px; padding: 4px 8px; }
+#root-location, #helper-ask { max-width: min(480px, calc(100vw - 24px)); }
+#root-location input { font: inherit; width: 100%; margin-bottom: 12px; padding: 4px 8px; }
 
 /* PDF：間距也跟著縮放，捲動位置才能直接換算 */
 .main:has(> .doc.pdf) { background: var(--code); scrollbar-gutter: stable; overflow-anchor: none; }
@@ -240,6 +245,13 @@ button:disabled { cursor: default; opacity: .6; }
 .doc .textLayer mark.an { color: transparent; }
 .doc .textLayer mark[data-new] { position: relative; }
 .doc .textLayer mark[data-new]::after { position: absolute; right: 0; bottom: 95%; margin: 0; padding: 0 .2em; font-size: .8em; white-space: pre; background: #e3f4e7; }
+/* 圖片與影片：大小由 media.js 設定，小於欄位時置中 */
+.doc.media { display: grid; place-content: center; width: max-content; min-width: 100%; min-height: 100%; max-width: none; padding: 16px; line-height: 0; }
+.doc.media :is(img, video) { display: block; max-width: none; }
+/* 棋盤底：透明圖片在深淺色下都看得清楚 */
+.doc.media img { background: repeating-conic-gradient(#fff 0 25%, #e6eaec 0 50%) 0 0 / 20px 20px; }
+.doc.media video { background: #000; }
+.drawing .doc.video ~ .ink { pointer-events: none; }
 /* Word 與 PowerPoint：內容以原尺寸排版，再整頁縮放 */
 @font-face { font-family: "Aptos"; src: local("Aptos"), local("Segoe UI"); }
 @font-face { font-family: "Aptos Display"; src: local("Aptos Display"), local("Segoe UI"); }
@@ -322,6 +334,8 @@ button:disabled { cursor: default; opacity: .6; }
   .doc :is(h1, h2, h3, h4) { break-after: avoid; }
   .doc :is(img, tr, .diagram) { break-inside: avoid; }
   .office-sheet { print-color-adjust: exact; }
+  .doc.media { display: block; width: auto; min-height: 0; padding: 0; }
+  .doc.media :is(img, video) { width: auto !important; height: auto !important; max-width: 100%; max-height: 95vh; background: none; }
   .doc.pdf { --total-scale-factor: 1.33333 !important; width: auto; padding: 0; }
   .main:has(> .doc.pdf) { background: none; }
   .pdf-page { margin: 0; box-shadow: none; break-inside: avoid; }
@@ -346,8 +360,8 @@ button:disabled { cursor: default; opacity: .6; }
   <button id="btn-draw" title="在文件上圈畫" aria-pressed="false">畫筆</button>
   <button id="btn-review" title="顯示／隱藏批改面板">批改</button>
   <button id="btn-notebook" title="顯示／隱藏筆記本" aria-pressed="false">筆記本</button>
-  <button id="btn-smaller" title="縮小文字或頁面" aria-label="縮小">A−</button>
-  <button id="btn-larger" title="放大文字或頁面" aria-label="放大">A+</button>
+  <button id="btn-smaller" title="縮小文字、頁面或圖片" aria-label="縮小">A−</button>
+  <button id="btn-larger" title="放大文字、頁面或圖片" aria-label="放大">A+</button>
   <button id="btn-theme" title="切換深淺色">深色</button>
   <button id="btn-print" title="列印或另存 PDF">列印</button>
 </header>
@@ -395,7 +409,7 @@ button:disabled { cursor: default; opacity: .6; }
   <div class="pane-head"><span>（未開啟文件）</span><button data-close title="關閉這一欄" aria-label="關閉這一欄">×</button></div>
   <div id="main" class="main" tabindex="-1">
     <div id="empty" class="empty">
-      <h1>把 Markdown、PDF、Word、PowerPoint 或 Excel 檔案拖到這裡</h1>
+      <h1>把 Markdown、PDF、Office、圖片或影片拖到這裡</h1>
       <p>也可以拖入整個資料夾，或使用上方按鈕開啟。</p>
       <div id="continue" hidden>
         <button id="btn-continue"></button>
@@ -469,6 +483,25 @@ button:disabled { cursor: default; opacity: .6; }
   <button data-type="note">註解</button>
   <button data-type="clip" title="摘錄到筆記本，並記住出處">加入筆記</button>
 </div>
+<div id="tree-menu" popover role="menu" aria-label="檔案操作">
+  <button role="menuitem" data-act="reveal">在檔案總管中顯示</button>
+  <button role="menuitem" data-act="copy">複製路徑</button>
+  <button role="menuitem" data-act="locate">設定資料夾位置…</button>
+</div>
+<dialog id="root-location" aria-label="資料夾位置">
+  <form method="dialog">
+    <p></p>
+    <input type="text" aria-label="資料夾的完整路徑" autocomplete="off" spellcheck="false">
+    <div class="row"><button value="ok"></button><button type="button">取消</button></div>
+  </form>
+</dialog>
+<dialog id="helper-ask" aria-label="安裝小助手">
+  <form method="dialog">
+    <p>瀏覽器不能直接開啟檔案總管，需要先安裝小助手。每台電腦只需一次：</p>
+    <p>在 MDReader 的 <b>helper</b> 資料夾中，按兩下 <b>install.cmd</b>。</p>
+    <div class="row"><button value="ok">已安裝，繼續</button><button value="">取消</button></div>
+  </form>
+</dialog>
 <dialog id="pdf-password" aria-label="PDF 密碼">
   <form method="dialog">
     <p></p>
@@ -477,7 +510,7 @@ button:disabled { cursor: default; opacity: .6; }
   </form>
 </dialog>
 <div id="toast" role="status" hidden></div>
-<input id="pick-file" type="file" accept=".md,.markdown,.mdown,.mkd,.txt,.pdf,.doc,.dot,.docx,.docm,.dotx,.dotm,.ppt,.pps,.pot,.pptx,.pptm,.ppsx,.ppsm,.potx,.xls,.xlt,.xlsx,.xlsm,.xltx,.xltm" hidden>
+<input id="pick-file" type="file" accept=".md,.markdown,.mdown,.mkd,.txt,.pdf,.doc,.dot,.docx,.docm,.dotx,.dotm,.ppt,.pps,.pot,.pptx,.pptm,.ppsx,.ppsm,.potx,.xls,.xlt,.xlsx,.xlsm,.xltx,.xltm,.png,.jpg,.jpeg,.jfif,.gif,.webp,.avif,.bmp,.ico,.svg,.mp4,.m4v,.webm,.ogv,.mov,.mkv" hidden>
 <input id="pick-folder" type="file" webkitdirectory hidden>
 <input id="pick-review" type="file" accept=".md" hidden>
 <input id="pick-notes" type="file" accept=".md" hidden>
@@ -2130,13 +2163,13 @@ $('splitter').onkeydown = e => {
 </script>
 <script>
 'use strict';
-const DOCS = /\.(md|markdown|mdown|mkd|pdf|do[ct][xm]?|pp[ts][xm]?|pot[xm]?|xls[xm]?|xlt[xm]?)$/i;     // 可開啟的檔案
+const DOCS = /\.(md|markdown|mdown|mkd|pdf|do[ct][xm]?|pp[ts][xm]?|pot[xm]?|xls[xm]?|xlt[xm]?|png|jpe?g|jfif|gif|webp|avif|bmp|ico|svg|mp4|m4v|webm|ogv|mov|mkv)$/i;     // 可開啟的檔案
 const PDF = /\.pdf$/i;
 const SKIP_DIRS = new Set(['node_modules', '.git', '.svn', '.vs', '.idea']);
 const MAX_FILES = 20000;
 
 // entry = { path, handle?, file?, root? }；有 handle 才能偵測檔案變更，root 為所屬資料夾（見 library.js）
-let current = null;     // { entry, modified, pdf? }；pdf 見 pdf.js，Office 檔也用它（見 office.js）
+let current = null;     // { entry, modified, pdf?, media? }；pdf 見 pdf.js，Office 檔也用它（見 office.js）；media 見 media.js
 let headings = [];
 let blobUrls = [];
 let renderId = 0;
@@ -2364,6 +2397,7 @@ function spy() {
 function goAnchor(hash) {
   const id = safeDecode(hash.replace(/^#/, ''));
   if (!id) { $('main').scrollTop = 0; return; }
+  if (current.media) return;
   if (current.pdf) {
     const page = /(?:^|&)page=(\d+)/i.exec(id);
     return page ? goPage(+page[1]) : goDest(id);
@@ -2379,7 +2413,7 @@ async function show(entry, { hash, keepScroll, scroll: savedScroll = 0, reveal, 
   const id = ++renderId;
   const urls = [];
   pane.render = id;
-  let file, body, pdf;
+  let file, body, pdf, media;
   try {
     file = await getFile(entry);
     if (PDF.test(entry.path)) {
@@ -2388,6 +2422,9 @@ async function show(entry, { hash, keepScroll, scroll: savedScroll = 0, reveal, 
     } else if (OFFICE.test(entry.path)) {
       pdf = await openOffice(file, entry.path, { alive: () => id === pane.render, quiet: keepScroll });
       body = pdf.body;
+    } else if (isMedia(entry.path)) {
+      media = await openMedia(file, entry.path, urls);
+      body = media.body;
     } else {
       body = toDom(decode(await file.arrayBuffer()));
       decorate(body);
@@ -2397,6 +2434,7 @@ async function show(entry, { hash, keepScroll, scroll: savedScroll = 0, reveal, 
     entry.noteKey ??= await noteKeyFor(entry, body.textContent);
   } catch (e) {
     console.error(e);
+    urls.forEach(u => URL.revokeObjectURL(u));
     closePdf(pdf);
     if (id === pane.render) toast(e.friendly ?? `無法讀取 ${entry.path}`);
     return;
@@ -2408,15 +2446,20 @@ async function show(entry, { hash, keepScroll, scroll: savedScroll = 0, reveal, 
     blobUrls = urls;
     closePdf(current?.pdf);
     const scroll = $('main').scrollTop;
+    const old = keepScroll && current?.media?.video ? current.media.el : null;
+    const play = old ? { at: old.currentTime, playing: !old.paused } : { at: savedScroll };
     // 還原位置時關閉瀏覽器的捲動補償，否則上方圖片載入會把位置往下推
     $('main').style.overflowAnchor = savedScroll ? 'none' : '';
     $('doc').replaceChildren(...body.childNodes);
     $('doc').hidden = false;
     $('doc').classList.toggle('pdf', !!pdf);
     $('doc').classList.toggle('office', !!pdf?.office);
+    $('doc').classList.toggle('media', !!media);
+    $('doc').classList.toggle('video', !!media?.video);
     $('empty').hidden = true;
-    current = { entry, modified: file.lastModified, pdf };
+    current = { entry, modified: file.lastModified, pdf, media };
     if (pdf) mountPdf(pane, pdf);
+    if (media) mountMedia(pane, media, play);
     sheetHead(pane);
     $('main').scrollTop = keepScroll ? scroll : savedScroll * (pdf?.scale ?? 1);
     headings = pdf?.headings ?? [...$('doc').querySelectorAll('[data-slug]')];
@@ -2428,7 +2471,7 @@ async function show(entry, { hash, keepScroll, scroll: savedScroll = 0, reveal, 
   });
   if (keepScroll) return;
   // 圖片載入後高度才確定，期間使用者沒有捲動的話再定位一次
-  if (savedScroll && !pdf) {
+  if (savedScroll && !pdf && !media) {
     const at = pane.main.scrollTop;
     await Promise.allSettled([...pane.doc.querySelectorAll('img[src^="blob:"]')].map(i => i.decode()));
     if (id !== pane.render) return;
@@ -2441,10 +2484,11 @@ async function pick(picker, fallbackInput) {
   if (!window[picker]) return $(fallbackInput).click();
   try {
     const r = await window[picker](picker === 'showOpenFilePicker' ? {
-      types: [{ description: 'Markdown、PDF、Word、PowerPoint、Excel', accept: { 'text/markdown': ['.md', '.markdown', '.mdown', '.mkd'], 'text/plain': ['.txt'], 'application/pdf': ['.pdf'],
+      types: [{ description: 'Markdown、PDF、Office、圖片、影片', accept: { 'text/markdown': ['.md', '.markdown', '.mdown', '.mkd'], 'text/plain': ['.txt'], 'application/pdf': ['.pdf'],
         'application/msword': ['.doc', '.dot'], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx', '.docm', '.dotx', '.dotm'],
         'application/vnd.ms-powerpoint': ['.ppt', '.pps', '.pot'], 'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['.pptx', '.pptm', '.ppsx', '.ppsm', '.potx'],
-        'application/vnd.ms-excel': ['.xls', '.xlt'], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx', '.xlsm', '.xltx', '.xltm'] } }],
+        'application/vnd.ms-excel': ['.xls', '.xlt'], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx', '.xlsm', '.xltx', '.xltm'],
+        'image/*': ['.png', '.jpg', '.jpeg', '.jfif', '.gif', '.webp', '.avif', '.bmp', '.ico', '.svg'], 'video/*': ['.mp4', '.m4v', '.webm', '.ogv', '.mov', '.mkv'] } }],
     } : {});
     await openHandle(Array.isArray(r) ? r[0] : r);
   } catch (e) {
@@ -2555,6 +2599,7 @@ $('btn-theme').onclick = () => {
 };
 const resize = d => {
   if (current?.pdf) return zoomPdf(d);
+  if (current?.media) return zoomMedia(d);
   fontSize = setSize(fontSize + d); prefs.set('size', fontSize);
 };
 $('btn-smaller').onclick = () => resize(-1);
@@ -3246,7 +3291,7 @@ function paintInk() {
   $('ink').toggleAttribute('hidden', !current);
   if (!current) return;
   $('ink').style.height = Math.max($('doc').offsetHeight, $('main').clientHeight) + 'px';
-  $('ink').style.width = current.pdf ? $('doc').offsetWidth + 'px' : '';   // 放大後頁面可能比欄寬
+  $('ink').style.width = current.pdf || current.media ? $('doc').offsetWidth + 'px' : '';   // 放大後頁面可能比欄寬
   lostInk = 0;
   const out = [];
   if (ann.drawings.length) {
@@ -3302,6 +3347,7 @@ function resetInk() {                      // 匯入後，舊的復原記錄不�
 
 function setDrawing(on) {
   if (on && !current) return toast('請先開啟文件');
+  if (on && current.media?.video) return toast('影片不能圈畫');
   drawing = on;
   $('draw-bar').hidden = !on;
   document.body.classList.toggle('drawing', on);
@@ -3815,7 +3861,8 @@ function zoomPdf(d) {
 }
 
 // 捲動位置以 100% 大小記錄，視窗寬度不同時仍回到同一處
-const scrollPos = () => Math.round($('main').scrollTop / (current?.pdf?.scale ?? 1));
+// 影片則記錄播放到第幾秒
+const scrollPos = () => (current?.media ? mediaPos(current.media) : Math.round($('main').scrollTop / (current?.pdf?.scale ?? 1)));
 
 /* ---------- 頁碼 ---------- */
 function pageNow() {
@@ -5590,11 +5637,108 @@ for (const p of panes) {
 </script>
 <script>
 'use strict';
+// 圖片與影片：以瀏覽器內建的解碼器顯示，不讀進記憶體，大型影片也能直接播放。
+// 內容只有一個 <img> 或 <video>，圖片的畫筆與批改報告沿用 Markdown 圖片的做法。
+const IMAGE = /\.(png|jpe?g|jfif|gif|webp|avif|bmp|ico|svg)$/i;
+const VIDEO = /\.(mp4|m4v|webm|ogv|mov|mkv)$/i;
+const isMedia = path => IMAGE.test(path) || VIDEO.test(path);
+const MEDIA_STEP = 1.25, MEDIA_MIN = .05, MEDIA_MAX = 16;
+const SAVE_EVERY = 5;                      // 播放中每隔幾秒記下位置
+
+// 回傳 { el, video, width, height, scale, body }；scale 為 null 表示配合視窗大小
+async function openMedia(file, path, urls) {
+  const video = VIDEO.test(path), name = path.split('/').pop();
+  const el = document.createElement(video ? 'video' : 'img');
+  const url = URL.createObjectURL(file);
+  urls.push(url);
+  if (video) {
+    Object.assign(el, { controls: true, preload: 'metadata', playsInline: true });
+    el.setAttribute('aria-label', name);
+  } else el.alt = name;
+  try {
+    await new Promise((ok, fail) => {
+      el[video ? 'onloadedmetadata' : 'onload'] = ok;
+      el.onerror = () => fail(el.error ?? new Error('無法解碼'));
+      el.src = url;
+    });
+  } catch (e) {
+    throw Object.assign(new Error(`${name}：${e.message || '無法解碼'}`), {
+      friendly: video ? `瀏覽器無法播放 ${name}，可能是不支援的編碼，請轉成 MP4（H.264）` : `無法顯示 ${name}，檔案可能已損壞或格式不支援`,
+    });
+  }
+  const body = document.createElement('div');
+  body.append(el);
+  return {
+    el, video, body, scale: null,
+    // 沒有畫面的影片（只有聲音，或影像編碼不支援）仍需要空間放播放列
+    width: (video ? el.videoWidth : el.naturalWidth) || 480, height: (video ? el.videoHeight : el.naturalHeight) || 270,
+    noPicture: video && !el.videoWidth,
+  };
+}
+
+// 內容放進 pane 後呼叫；at 為影片的起始秒數
+function mountMedia(pane, media, { at = 0, playing } = {}) {
+  const { el } = media;
+  fitMedia(pane, media);
+  if (!media.video) {
+    el.ondblclick = e => scaleMedia(pane, media, media.scale === null ? 1 : null, e);
+    return;
+  }
+  if (at && at < el.duration) el.currentTime = at;
+  let saved = at;
+  const save = () => {
+    if (currentOf(pane)?.media !== media) return;   // 已改開其他檔案
+    saved = el.currentTime;
+    withPane(pane, saveScroll);
+  };
+  el.ontimeupdate = () => { if (Math.abs(el.currentTime - saved) >= SAVE_EVERY) save(); };
+  el.onpause = save;
+  if (media.noPicture) toast('這部影片沒有畫面，或瀏覽器不支援它的影像編碼');
+  if (playing) el.play().catch(e => console.warn(e));
+}
+// 看完的影片下次從頭開始
+const mediaPos = m => (m.video && !m.el.ended ? Math.floor(m.el.currentTime) : 0);
+
+/* ---------- 縮放 ---------- */
+// 配合視窗：完整顯示，但不放大超過原尺寸
+function mediaFit(pane, m) {
+  const css = getComputedStyle(pane.doc);
+  const w = pane.main.clientWidth - parseFloat(css.paddingLeft) * 2, h = pane.main.clientHeight - parseFloat(css.paddingTop) * 2;
+  return Math.max(.01, Math.min(1, w / m.width, h / m.height));
+}
+function fitMedia(pane, m = currentOf(pane)?.media) {
+  if (!m || !pane.main.clientWidth) return;
+  if (m.scale === null) m.el.style.width = m.el.style.height = 0;   // 先收起捲軸，才量得到完整的欄寬
+  const scale = m.scale ?? mediaFit(pane, m);
+  m.el.style.width = m.width * scale + 'px';
+  m.el.style.height = m.height * scale + 'px';
+  queueInk(pane);
+}
+// point：縮放後保持在原處的畫面座標，預設為欄的中央
+function scaleMedia(pane, m, scale, point) {
+  const { main } = pane, box = main.getBoundingClientRect();
+  const x = point?.clientX ?? box.left + main.clientWidth / 2, y = point?.clientY ?? box.top + main.clientHeight / 2;
+  const a = m.el.getBoundingClientRect(), fx = (x - a.left) / a.width, fy = (y - a.top) / a.height;
+  m.scale = scale;
+  fitMedia(pane, m);
+  const b = m.el.getBoundingClientRect();
+  main.scrollLeft += b.left + b.width * fx - x;
+  main.scrollTop += b.top + b.height * fy - y;
+}
+function zoomMedia(d) {
+  const m = current.media, now = m.scale ?? mediaFit(active, m);
+  scaleMedia(active, m, Math.min(MEDIA_MAX, Math.max(MEDIA_MIN, now * MEDIA_STEP ** d)));
+}
+for (const p of panes) new ResizeObserver(() => fitMedia(p)).observe(p.main);
+
+</script>
+<script>
+'use strict';
 // 書庫：多個資料夾的樹狀目錄，以及最近開啟的記錄
 // 資料夾與檔案的存取代碼 (handle) 存在 IndexedDB；瀏覽器重開後需由使用者點一下重新授權
 const MAX_RECENT = 30;
 const roots = [];            // { key, name, handle?, map }；map 為 null 表示尚未授權或載入
-let folderRecords = [];      // { key, name, handle, active, order }，含已移除的資料夾，用來維持 key 不變
+let folderRecords = [];      // { key, name, handle, active, order, location? }，含已移除的資料夾，用來維持 key 不變
 let recents = [];            // { id, key, path, handle, time, scroll }，新的在前
 let currentRecent = null;
 let noteRecords = [];        // { key, handle }：哪個檔案的批改存在哪個 key
@@ -5737,12 +5881,12 @@ async function finishAdd(root, isNew) {
   if (!docs.length) {
     if (isNew) roots.splice(roots.indexOf(root), 1);
     paintRoots();
-    return toast(`「${root.name}」裡沒有可開啟的文件`);
+    return toast(`「${root.name}」裡沒有可開啟的檔案`);
   }
   await setActive(root, true);
   // 已有文件在閱讀時不打斷，只把資料夾加進清單
   if (current) return toast(isNew ? `已加入資料夾：${root.key}` : `已重新整理：${root.key}`);
-  return show(root.map.get(docs.find(p => /^readme\.\w+$/i.test(p)) || docs[0]));
+  return show(root.map.get(docs.find(p => /^readme\.\w+$/i.test(p)) || docs.find(p => !isMedia(p)) || docs[0]));
 }
 async function addFolder(handle) {
   await ready;
@@ -5922,6 +6066,136 @@ $('files').onclick = async e => {
   }
 };
 $('filter').oninput = e => filterFiles(e.target.value);
+
+/* ---------- 右鍵選單：複製路徑 ---------- */
+// 瀏覽器只提供資料夾名稱，完整位置由使用者填一次後記住；沒填時複製從資料夾名稱起算的路徑
+const recordOf = root => folderRecords.find(r => r.key === root.key);
+const locationOf = root => recordOf(root)?.location ?? root.location ?? '';
+function setLocation(root, location) {
+  root.location = location;
+  const rec = recordOf(root);
+  if (!rec) return;
+  rec.location = location;
+  return dbWrite('folders', s => s.put(rec));
+}
+function fullPath(root, path) {
+  const base = locationOf(root) || root.name;
+  const sep = /^([a-z]:|\\\\)/i.test(base) ? '\\' : '/';
+  return [base, ...path.split('/').filter(Boolean)].join(sep) + (/^[a-z]:$/i.test(base) && !path ? sep : '');
+}
+async function copyPath(root, path) {
+  const text = fullPath(root, path);
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(`已複製：${text}`);
+  } catch (e) { console.warn(e); toast('無法複製，請確認瀏覽器允許使用剪貼簿'); }
+}
+
+// 接受檔案總管「複製路徑」帶引號的格式，並去掉結尾的斜線
+const cleanLocation = s => s.trim().replace(/^"(.*)"$/, '$1').trim().replace(/[\\/]+$/, '');
+function locationError(root, location) {
+  if (!location) return '';
+  if (!/^([a-z]:|\\\\|\/)/i.test(location)) return '請填完整路徑，例如 C:\\文件\\專案';
+  if (/^[a-z]:$/i.test(location)) return '';
+  return location.split(/[\\/]/).pop().toLowerCase() === root.name.toLowerCase() ? '' : `路徑的最後一層應該是「${root.name}」`;
+}
+// copy：儲存後要接著複製的項目路徑；只設定位置時不傳
+function askLocation(root, copy) {
+  const box = $('root-location'), input = box.querySelector('input'), [ok, cancel] = box.querySelectorAll('button');
+  box.querySelector('p').textContent = `瀏覽器無法得知「${root.key}」在電腦上的位置。請貼上這個資料夾的完整路徑，只需填一次`
+    + (copy === undefined ? '。' : '；留空則只複製資料夾內的路徑。');
+  ok.textContent = copy === undefined ? '儲存' : '複製';
+  input.value = locationOf(root);
+  input.placeholder = `例如 C:\\文件\\${root.name}`;
+  input.setCustomValidity('');
+  input.oninput = () => input.setCustomValidity('');
+  cancel.onclick = () => box.close();
+  box.querySelector('form').onsubmit = e => {
+    const location = cleanLocation(input.value), error = locationError(root, location);
+    if (error) {
+      e.preventDefault();
+      input.setCustomValidity(error);
+      return input.reportValidity();
+    }
+    setLocation(root, location);
+    if (copy !== undefined) copyPath(root, copy);
+    else toast(location ? `已記住位置：${location}` : `已清除「${root.key}」的位置`);
+  };
+  box.showModal();
+}
+
+/* ---------- 小助手：在檔案總管中顯示 ---------- */
+// 網頁交出資料夾名稱與幾個檔案的大小、修改時間，由小助手（helper/）在電腦上找出相同的資料夾
+const MAX_HELPER_URL = 1900;  // Windows 上過長的網址無法交給外部程式
+const onWindows = /Windows/.test(navigator.userAgent);
+const helperReady = () => onWindows && prefs.get('helper') === '1';
+async function callHelper(action, root, path) {
+  if (!root.map && !await unlock(root)) return;
+  const docs = docsOf(root), target = root.map.get(path);
+  const picks = new Set(target ? [path] : docs.filter(p => p.startsWith(path + '/')).slice(0, 2));
+  for (const i of [0, .5, 1]) if (docs.length) picks.add(docs[Math.round(i * (docs.length - 1))]);
+  const samples = [];
+  for (const p of picks) {
+    try {
+      const f = await getFile(root.map.get(p));
+      samples.push(`${f.size}|${f.lastModified}|${p}`);
+    } catch (e) {
+      console.warn(e);
+      if (p === path) return toast(`找不到檔案，可能已移動或刪除：${path}`);
+    }
+  }
+  if (!samples.length) return toast(`無法讀取「${root.key}」，請重新整理後再試`);
+  let url;
+  do {
+    const bytes = new TextEncoder().encode(['1', action, root.key, root.name, locationOf(root), path, ...samples].join('\n'));
+    url = 'mdreader:' + btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  } while (url.length > MAX_HELPER_URL && samples.length > 1 && samples.pop());
+  if (url.length > MAX_HELPER_URL) return toast('路徑太長，無法交給小助手');
+  openHelper(url);
+  toast(`${action === 'copy' ? '小助手會把路徑放到剪貼簿' : '已交給小助手'}；沒有反應時，請確認已執行 helper\\install.cmd`);
+}
+function openHelper(url) { location.href = url; }
+function reveal(root, path) {
+  if (helperReady()) return callHelper('reveal', root, path);
+  const box = $('helper-ask');
+  box.querySelector('form').onsubmit = e => {
+    if (e.submitter?.value !== 'ok') return;
+    prefs.set('helper', '1');
+    callHelper('reveal', root, path);
+  };
+  box.showModal();
+}
+$('tree-menu').querySelector('[data-act=reveal]').hidden = !onWindows;
+
+let menuTarget = null;       // { root, path }；path 為空字串表示資料夾本身
+$('files').oncontextmenu = e => {
+  const item = e.target.closest('a, summary');
+  const root = item && roots.find(r => r.key === item.closest('.root').dataset.key);
+  if (!root) return;
+  e.preventDefault();
+  menuTarget = { root, path: item.dataset.path ?? item.parentElement.dataset.dir ?? '' };
+  const menu = $('tree-menu');
+  menu.showPopover();
+  menu.style.left = Math.max(0, Math.min(e.clientX, innerWidth - menu.offsetWidth - 4)) + 'px';
+  menu.style.top = Math.max(0, Math.min(e.clientY, innerHeight - menu.offsetHeight - 4)) + 'px';
+  menu.querySelector('button:not([hidden])').focus({ focusVisible: false });
+};
+$('tree-menu').onclick = e => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (!act) return;
+  $('tree-menu').hidePopover();
+  const { root, path } = menuTarget;
+  if (act === 'reveal') return reveal(root, path);
+  if (act === 'locate') return askLocation(root);
+  if (locationOf(root)) return copyPath(root, path);
+  return helperReady() ? callHelper('copy', root, path) : askLocation(root, path);
+};
+$('tree-menu').onkeydown = e => {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  e.preventDefault();
+  const items = [...$('tree-menu').querySelectorAll('button:not([hidden])')], step = e.key === 'ArrowDown' ? 1 : -1;
+  items[(items.indexOf(document.activeElement) + step + items.length) % items.length].focus();
+};
 
 /* ---------- 最近開啟 ---------- */
 async function remember(entry, scroll) {

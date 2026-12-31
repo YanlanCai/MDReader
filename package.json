@@ -2,7 +2,7 @@
   "name": "mdreader",
   "version": "1.0.0",
   "private": true,
-  "description": "離線單檔 Markdown、PDF、Office 閱讀器",
+  "description": "離線單檔 Markdown、PDF、Office、圖片、影片閱讀器",
   "scripts": {
     "build": "node build.js"
   },

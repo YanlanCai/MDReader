@@ -274,7 +274,8 @@ function zoomPdf(d) {
 }
 
 // 捲動位置以 100% 大小記錄，視窗寬度不同時仍回到同一處
-const scrollPos = () => Math.round($('main').scrollTop / (current?.pdf?.scale ?? 1));
+// 影片則記錄播放到第幾秒
+const scrollPos = () => (current?.media ? mediaPos(current.media) : Math.round($('main').scrollTop / (current?.pdf?.scale ?? 1)));
 
 /* ---------- 頁碼 ---------- */
 function pageNow() {
