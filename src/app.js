@@ -1,11 +1,11 @@
 'use strict';
-const DOCS = /\.(md|markdown|mdown|mkd|pdf|do[ct][xm]?|pp[ts][xm]?|pot[xm]?|xls[xm]?|xlt[xm]?)$/i;     // 可開啟的檔案
+const DOCS = /\.(md|markdown|mdown|mkd|pdf|do[ct][xm]?|pp[ts][xm]?|pot[xm]?|xls[xm]?|xlt[xm]?|png|jpe?g|jfif|gif|webp|avif|bmp|ico|svg|mp4|m4v|webm|ogv|mov|mkv)$/i;     // 可開啟的檔案
 const PDF = /\.pdf$/i;
 const SKIP_DIRS = new Set(['node_modules', '.git', '.svn', '.vs', '.idea']);
 const MAX_FILES = 20000;
 
 // entry = { path, handle?, file?, root? }；有 handle 才能偵測檔案變更，root 為所屬資料夾（見 library.js）
-let current = null;     // { entry, modified, pdf? }；pdf 見 pdf.js，Office 檔也用它（見 office.js）
+let current = null;     // { entry, modified, pdf?, media? }；pdf 見 pdf.js，Office 檔也用它（見 office.js）；media 見 media.js
 let headings = [];
 let blobUrls = [];
 let renderId = 0;
@@ -233,6 +233,7 @@ function spy() {
 function goAnchor(hash) {
   const id = safeDecode(hash.replace(/^#/, ''));
   if (!id) { $('main').scrollTop = 0; return; }
+  if (current.media) return;
   if (current.pdf) {
     const page = /(?:^|&)page=(\d+)/i.exec(id);
     return page ? goPage(+page[1]) : goDest(id);
@@ -248,7 +249,7 @@ async function show(entry, { hash, keepScroll, scroll: savedScroll = 0, reveal, 
   const id = ++renderId;
   const urls = [];
   pane.render = id;
-  let file, body, pdf;
+  let file, body, pdf, media;
   try {
     file = await getFile(entry);
     if (PDF.test(entry.path)) {
@@ -257,6 +258,9 @@ async function show(entry, { hash, keepScroll, scroll: savedScroll = 0, reveal, 
     } else if (OFFICE.test(entry.path)) {
       pdf = await openOffice(file, entry.path, { alive: () => id === pane.render, quiet: keepScroll });
       body = pdf.body;
+    } else if (isMedia(entry.path)) {
+      media = await openMedia(file, entry.path, urls);
+      body = media.body;
     } else {
       body = toDom(decode(await file.arrayBuffer()));
       decorate(body);
@@ -266,6 +270,7 @@ async function show(entry, { hash, keepScroll, scroll: savedScroll = 0, reveal, 
     entry.noteKey ??= await noteKeyFor(entry, body.textContent);
   } catch (e) {
     console.error(e);
+    urls.forEach(u => URL.revokeObjectURL(u));
     closePdf(pdf);
     if (id === pane.render) toast(e.friendly ?? `無法讀取 ${entry.path}`);
     return;
@@ -277,15 +282,20 @@ async function show(entry, { hash, keepScroll, scroll: savedScroll = 0, reveal, 
     blobUrls = urls;
     closePdf(current?.pdf);
     const scroll = $('main').scrollTop;
+    const old = keepScroll && current?.media?.video ? current.media.el : null;
+    const play = old ? { at: old.currentTime, playing: !old.paused } : { at: savedScroll };
     // 還原位置時關閉瀏覽器的捲動補償，否則上方圖片載入會把位置往下推
     $('main').style.overflowAnchor = savedScroll ? 'none' : '';
     $('doc').replaceChildren(...body.childNodes);
     $('doc').hidden = false;
     $('doc').classList.toggle('pdf', !!pdf);
     $('doc').classList.toggle('office', !!pdf?.office);
+    $('doc').classList.toggle('media', !!media);
+    $('doc').classList.toggle('video', !!media?.video);
     $('empty').hidden = true;
-    current = { entry, modified: file.lastModified, pdf };
+    current = { entry, modified: file.lastModified, pdf, media };
     if (pdf) mountPdf(pane, pdf);
+    if (media) mountMedia(pane, media, play);
     sheetHead(pane);
     $('main').scrollTop = keepScroll ? scroll : savedScroll * (pdf?.scale ?? 1);
     headings = pdf?.headings ?? [...$('doc').querySelectorAll('[data-slug]')];
@@ -297,7 +307,7 @@ async function show(entry, { hash, keepScroll, scroll: savedScroll = 0, reveal, 
   });
   if (keepScroll) return;
   // 圖片載入後高度才確定，期間使用者沒有捲動的話再定位一次
-  if (savedScroll && !pdf) {
+  if (savedScroll && !pdf && !media) {
     const at = pane.main.scrollTop;
     await Promise.allSettled([...pane.doc.querySelectorAll('img[src^="blob:"]')].map(i => i.decode()));
     if (id !== pane.render) return;
@@ -310,10 +320,11 @@ async function pick(picker, fallbackInput) {
   if (!window[picker]) return $(fallbackInput).click();
   try {
     const r = await window[picker](picker === 'showOpenFilePicker' ? {
-      types: [{ description: 'Markdown、PDF、Word、PowerPoint、Excel', accept: { 'text/markdown': ['.md', '.markdown', '.mdown', '.mkd'], 'text/plain': ['.txt'], 'application/pdf': ['.pdf'],
+      types: [{ description: 'Markdown、PDF、Office、圖片、影片', accept: { 'text/markdown': ['.md', '.markdown', '.mdown', '.mkd'], 'text/plain': ['.txt'], 'application/pdf': ['.pdf'],
         'application/msword': ['.doc', '.dot'], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx', '.docm', '.dotx', '.dotm'],
         'application/vnd.ms-powerpoint': ['.ppt', '.pps', '.pot'], 'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['.pptx', '.pptm', '.ppsx', '.ppsm', '.potx'],
-        'application/vnd.ms-excel': ['.xls', '.xlt'], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx', '.xlsm', '.xltx', '.xltm'] } }],
+        'application/vnd.ms-excel': ['.xls', '.xlt'], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx', '.xlsm', '.xltx', '.xltm'],
+        'image/*': ['.png', '.jpg', '.jpeg', '.jfif', '.gif', '.webp', '.avif', '.bmp', '.ico', '.svg'], 'video/*': ['.mp4', '.m4v', '.webm', '.ogv', '.mov', '.mkv'] } }],
     } : {});
     await openHandle(Array.isArray(r) ? r[0] : r);
   } catch (e) {
@@ -424,6 +435,7 @@ $('btn-theme').onclick = () => {
 };
 const resize = d => {
   if (current?.pdf) return zoomPdf(d);
+  if (current?.media) return zoomMedia(d);
   fontSize = setSize(fontSize + d); prefs.set('size', fontSize);
 };
 $('btn-smaller').onclick = () => resize(-1);

@@ -55,7 +55,7 @@ const officeLib = '<script type="text/plain" id="office-lib">' + zlib.gzipSync(o
 
 const html = read('src/index.html')
   .replace('<!-- STYLE -->', () => '<style>\n' + read('src/style.css') + '</style>')
-  .replace('<!-- SCRIPTS -->', () => mermaid + '\n' + pdfLib + '\n' + officeLib + '\n' + [...libs, read('src/panes.js'), read('src/app.js'), read('src/annotate.js'), read('src/draw.js'), read('src/diagram.js'), read('src/pdf.js'), read('src/office.js'), read('src/sheet.js'), read('src/library.js'), read('src/search.js'), read('src/notebook.js')].map(script).join('\n'));
+  .replace('<!-- SCRIPTS -->', () => mermaid + '\n' + pdfLib + '\n' + officeLib + '\n' + [...libs, read('src/panes.js'), read('src/app.js'), read('src/annotate.js'), read('src/draw.js'), read('src/diagram.js'), read('src/pdf.js'), read('src/office.js'), read('src/sheet.js'), read('src/media.js'), read('src/library.js'), read('src/search.js'), read('src/notebook.js')].map(script).join('\n'));
 
 fs.writeFileSync(path.join(__dirname, 'MDReader.html'), html);
 console.log(`MDReader.html ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB`);

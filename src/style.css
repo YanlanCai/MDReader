@@ -237,6 +237,13 @@ button:disabled { cursor: default; opacity: .6; }
 .doc .textLayer mark.an { color: transparent; }
 .doc .textLayer mark[data-new] { position: relative; }
 .doc .textLayer mark[data-new]::after { position: absolute; right: 0; bottom: 95%; margin: 0; padding: 0 .2em; font-size: .8em; white-space: pre; background: #e3f4e7; }
+/* 圖片與影片：大小由 media.js 設定，小於欄位時置中 */
+.doc.media { display: grid; place-content: center; width: max-content; min-width: 100%; min-height: 100%; max-width: none; padding: 16px; line-height: 0; }
+.doc.media :is(img, video) { display: block; max-width: none; }
+/* 棋盤底：透明圖片在深淺色下都看得清楚 */
+.doc.media img { background: repeating-conic-gradient(#fff 0 25%, #e6eaec 0 50%) 0 0 / 20px 20px; }
+.doc.media video { background: #000; }
+.drawing .doc.video ~ .ink { pointer-events: none; }
 /* Word 與 PowerPoint：內容以原尺寸排版，再整頁縮放 */
 @font-face { font-family: "Aptos"; src: local("Aptos"), local("Segoe UI"); }
 @font-face { font-family: "Aptos Display"; src: local("Aptos Display"), local("Segoe UI"); }
@@ -319,6 +326,8 @@ button:disabled { cursor: default; opacity: .6; }
   .doc :is(h1, h2, h3, h4) { break-after: avoid; }
   .doc :is(img, tr, .diagram) { break-inside: avoid; }
   .office-sheet { print-color-adjust: exact; }
+  .doc.media { display: block; width: auto; min-height: 0; padding: 0; }
+  .doc.media :is(img, video) { width: auto !important; height: auto !important; max-width: 100%; max-height: 95vh; background: none; }
   .doc.pdf { --total-scale-factor: 1.33333 !important; width: auto; padding: 0; }
   .main:has(> .doc.pdf) { background: none; }
   .pdf-page { margin: 0; box-shadow: none; break-inside: avoid; }

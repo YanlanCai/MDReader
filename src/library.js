@@ -146,12 +146,12 @@ async function finishAdd(root, isNew) {
   if (!docs.length) {
     if (isNew) roots.splice(roots.indexOf(root), 1);
     paintRoots();
-    return toast(`「${root.name}」裡沒有可開啟的文件`);
+    return toast(`「${root.name}」裡沒有可開啟的檔案`);
   }
   await setActive(root, true);
   // 已有文件在閱讀時不打斷，只把資料夾加進清單
   if (current) return toast(isNew ? `已加入資料夾：${root.key}` : `已重新整理：${root.key}`);
-  return show(root.map.get(docs.find(p => /^readme\.\w+$/i.test(p)) || docs[0]));
+  return show(root.map.get(docs.find(p => /^readme\.\w+$/i.test(p)) || docs.find(p => !isMedia(p)) || docs[0]));
 }
 async function addFolder(handle) {
   await ready;
